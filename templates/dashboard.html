@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Attendance Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background-color: #f5f7fb; }
+    .navbar-brand { font-weight: 700; letter-spacing: .2px; }
+    .metric { border-radius: 14px; }
+    .metric .value { font-size: 2.2rem; font-weight: 700; }
+    .metric .label { color: #6c757d; text-transform: uppercase; font-size: .8rem; letter-spacing: .08rem; }
+    .status-badge { padding: .35rem .75rem; border-radius: 999px; font-weight: 600; font-size: .85rem; }
+    .status-present { background-color: #198754; color: #fff; }
+    .status-absent { background-color: #dc3545; color: #fff; }
+    .table thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .06rem; }
+    .card-shadow { box-shadow: 0 6px 18px rgba(22, 28, 45, .06); }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='60' font-size='60'>📊</text></svg>">
+  <meta name="color-scheme" content="light dark">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">Attendance Dashboard</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbars" aria-controls="navbars" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbars">
+        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link active" href="#" onclick="loadToday()">Today</a></li>
+          <li class="nav-item"><a class="nav-link" href="#" onclick="openHistory()">History</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <div class="card metric card-shadow">
+          <div class="card-body text-center">
+            <div class="label">Present</div>
+            <div class="value" id="stat-present">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card metric card-shadow">
+          <div class="card-body text-center">
+            <div class="label">Absent</div>
+            <div class="value" id="stat-absent">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card metric card-shadow">
+          <div class="card-body text-center">
+            <div class="label">Total</div>
+            <div class="value" id="stat-total">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card metric card-shadow">
+          <div class="card-body text-center">
+            <div class="label">Attendance Rate</div>
+            <div class="value" id="stat-rate">0%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-shadow mb-3">
+      <div class="card-body d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-success" onclick="loadToday()">Refresh</button>
+        <div class="input-group" style="max-width: 280px;">
+          <span class="input-group-text">Date</span>
+          <input type="date" class="form-control" id="date-picker" onchange="loadDate(this.value)">
+        </div>
+        <button class="btn btn-outline-primary" onclick="loadDate(document.getElementById('date-picker').value)">Load Date</button>
+        <button class="btn btn-outline-secondary" onclick="openHistory()">View History</button>
+        <div class="form-check form-switch ms-auto">
+          <input class="form-check-input" type="checkbox" id="filter-present-only" onchange="applyFilter()">
+          <label class="form-check-label" for="filter-present-only">Present only</label>
+        </div>
+      </div>
+    </div>
+
+  <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="card card-shadow">
+          <div class="card-header bg-white">
+            <h5 class="mb-0" id="table-title">Live Session</h5>
+          </div>
+          <div class="card-body">
+            <div id="loading" class="text-center py-4 text-muted">Loading attendance data…</div>
+            <div id="error" class="alert alert-danger d-none"></div>
+            <div class="table-responsive">
+              <table id="attendance-table" class="table table-hover align-middle d-none">
+                <thead class="table-light">
+                  <tr>
+                    <th>Student ID</th>
+                    <th>Status</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>First Seen</th>
+                    <th>Last Seen</th>
+                    <th>Detections</th>
+                    <th>Confidence</th>
+                  </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card card-shadow h-100">
+          <div class="card-header bg-white">
+            <h5 class="mb-0">Attendance Trend</h5>
+          </div>
+          <div class="card-body">
+            <canvas id="trendChart" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container pb-4">
+    <div class="row g-3">
+      <div class="col-lg-12">
+        <div class="card card-shadow">
+          <div class="card-header bg-white">
+            <h5 class="mb-0">Recent Events</h5>
+          </div>
+          <div class="card-body">
+            <div id="events-empty" class="text-muted">Waiting for events…</div>
+            <div class="table-responsive">
+              <table class="table table-sm d-none" id="events-table">
+                <thead class="table-light">
+                  <tr>
+                    <th>Person ID</th>
+                    <th>Confidence</th>
+                    <th>Timestamp</th>
+                    <th>Source</th>
+                  </tr>
+                </thead>
+                <tbody id="events-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="historyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Attendance History</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="historyContent" class="list-group"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let chartInstance = null;
+    let currentRecords = [];
+    let activeDate = null;
+
+    async function loadInitial() {
+      try {
+        const hResp = await fetch('/api/attendance/history');
+        const hist = await hResp.json();
+        if (hist && hist.success) {
+          const dates = Array.isArray(hist.dates) ? hist.dates : [];
+          let latest = null;
+          for (const d of dates) {
+            const recs = hist.records && hist.records[d] ? hist.records[d] : [];
+            if (recs.length > 0) { latest = d; break; }
+          }
+          if (latest) {
+            const resp = await fetch(`/api/attendance/date/${latest}`);
+            const data = await resp.json();
+            if (data && data.success) {
+              activeDate = latest;
+              updateStats(data.statistics);
+              displayAttendance(data.records);
+              document.getElementById('table-title').textContent = `Attendance for ${latest}`;
+              return;
+            }
+          }
+        }
+        await loadToday();
+      } catch { await loadToday(); }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      showLoading();
+      loadTrend();
+      document.getElementById('date-picker').valueAsDate = new Date();
+      startRealtime();
+      startEventsStream();
+    });
+
+    async function loadToday() {
+      try {
+        showLoading();
+        const resp = await fetch('/api/attendance/today');
+        const data = await resp.json();
+        if (data.success) {
+          updateStats(data.statistics);
+          const recs = Array.isArray(data.records) ? data.records : [];
+          if (recs.length > 0) {
+            activeDate = data.date;
+            displayAttendance(recs);
+            document.getElementById('table-title').textContent = 'Today\'s Attendance';
+          }
+        } else {
+          showError(data.error || 'Failed to load attendance');
+        }
+      } catch (e) { showError('Error connecting to server: ' + e.message); }
+    }
+
+    function startRealtime() {
+      try {
+        const es = new EventSource('/stream/today');
+        es.onmessage = (evt) => {
+          try {
+            const payload = JSON.parse(evt.data);
+            if (payload && payload.statistics) {
+              updateStats(payload.statistics);
+            }
+            const recs = payload && payload.records ? payload.records : [];
+            displayAttendance(recs);
+            document.getElementById('table-title').textContent = 'Live Session';
+          } catch {}
+        };
+      } catch {}
+    }
+
+    function startEventsStream() {
+      try {
+        const es = new EventSource('/stream/events');
+        es.onmessage = (evt) => {
+          try {
+            const payload = JSON.parse(evt.data);
+            const events = payload && payload.events ? payload.events : [];
+            const body = document.getElementById('events-body');
+            body.innerHTML = '';
+            if (events.length === 0) {
+              document.getElementById('events-empty').classList.remove('d-none');
+              document.getElementById('events-table').classList.add('d-none');
+              return;
+            }
+            document.getElementById('events-empty').classList.add('d-none');
+            document.getElementById('events-table').classList.remove('d-none');
+            events.slice().reverse().forEach(e => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td>${e.person_id || ''}</td>
+                <td>${typeof e.confidence !== 'undefined' ? e.confidence : ''}</td>
+                <td>${formatTime(e.timestamp)}</td>
+                <td>${e.source_path || ''}</td>
+              `;
+              body.appendChild(tr);
+            });
+          } catch {}
+        };
+      } catch {}
+    }
+
+    async function loadDate(dateStr) {
+      if (!dateStr) return;
+      try {
+        showLoading();
+        const resp = await fetch(`/api/attendance/date/${dateStr}`);
+        const data = await resp.json();
+        if (data.success) {
+          updateStats(data.statistics);
+          displayAttendance(data.records);
+          document.getElementById('table-title').textContent = `Attendance for ${dateStr}`;
+          activeDate = dateStr;
+        } else { showError(data.error || 'Failed to load attendance'); }
+      } catch (e) { showError('Error connecting to server: ' + e.message); }
+    }
+
+    async function loadTrend() {
+      try {
+        const resp = await fetch('/api/attendance/history');
+        const data = await resp.json();
+        if (!data.success) return;
+        const labels = [];
+        const rates = [];
+        const maxPoints = 10;
+        const dates = (data.dates || []).slice(0, maxPoints).reverse();
+        dates.forEach(d => {
+          const recs = (data.records && data.records[d]) ? data.records[d] : [];
+          let present = 0; let total = 0;
+          recs.forEach(r => { total += 1; if ((r['Status'] || '').toLowerCase() === 'present') present += 1; });
+          const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+          labels.push(d); rates.push(rate);
+        });
+        renderChart(labels, rates);
+      } catch {}
+    }
+
+    function renderChart(labels, dataPoints) {
+      const ctx = document.getElementById('trendChart');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Attendance Rate (%)',
+            data: dataPoints,
+            tension: 0.3,
+            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(13,110,253,.15)',
+            fill: true,
+            pointRadius: 3,
+            pointBackgroundColor: '#0d6efd'
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: { y: { beginAtZero: true, max: 100 } },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    async function openHistory() {
+      try {
+        const resp = await fetch('/api/attendance/history');
+        const data = await resp.json();
+        if (!data.success) return;
+        const container = document.getElementById('historyContent');
+        container.innerHTML = '';
+        (data.dates || []).forEach(d => {
+          const recs = (data.records && data.records[d]) ? data.records[d] : [];
+          let present = 0; let total = recs.length;
+          recs.forEach(r => { if ((r['Status'] || '').toLowerCase() === 'present') present += 1; });
+          const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+          const el = document.createElement('a');
+          el.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center';
+          el.href = '#';
+          el.onclick = () => { loadDate(d); const modal = bootstrap.Modal.getInstance(document.getElementById('historyModal')); modal.hide(); };
+          el.innerHTML = `<div><div class='fw-semibold'>${d}</div><div class='text-muted small'>${present} present / ${total} total</div></div><span class='badge bg-primary rounded-pill'>${rate}%</span>`;
+          container.appendChild(el);
+        });
+        const modal = new bootstrap.Modal('#historyModal');
+        modal.show();
+      } catch {}
+    }
+
+    function updateStats(stats) {
+      document.getElementById('stat-present').textContent = stats.present || 0;
+      document.getElementById('stat-absent').textContent = stats.absent || 0;
+      document.getElementById('stat-total').textContent = stats.total || 0;
+      const rate = stats.total > 0 ? ((stats.present / stats.total) * 100).toFixed(1) : 0;
+      document.getElementById('stat-rate').textContent = rate + '%';
+    }
+
+    function displayAttendance(records) {
+      currentRecords = Array.isArray(records) ? records.slice() : [];
+      renderAttendance();
+    }
+
+    function applyFilter() {
+      renderAttendance();
+    }
+
+    function renderAttendance() {
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = '';
+      const presentOnly = document.getElementById('filter-present-only').checked;
+      const source = currentRecords || [];
+      const filtered = presentOnly ? source.filter(r => (r.status || '').toLowerCase() === 'present') : source;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">No attendance records found</td></tr>`;
+      } else {
+        filtered.forEach(r => {
+          const statusClass = (r.status || '').toLowerCase() === 'present' ? 'status-present' : 'status-absent';
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="fw-semibold">${r.person_id}</td>
+            <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+            <td>${formatTime(r.check_in)}</td>
+            <td>${formatTime(r.check_out)}</td>
+            <td>${formatTime(r.first_seen)}</td>
+            <td>${formatTime(r.last_seen)}</td>
+            <td>${r.total_detections || 0}</td>
+            <td>${r.avg_confidence || 'N/A'}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+      document.getElementById('loading').classList.add('d-none');
+      document.getElementById('error').classList.add('d-none');
+      document.getElementById('attendance-table').classList.remove('d-none');
+    }
+
+    function formatTime(t) {
+      if (!t) return '-';
+      try { const d = new Date(t); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch { return t; }
+    }
+
+    function showLoading() {
+      document.getElementById('loading').classList.remove('d-none');
+      document.getElementById('error').classList.add('d-none');
+      document.getElementById('attendance-table').classList.add('d-none');
+    }
+
+    function showError(msg) {
+      const e = document.getElementById('error');
+      e.textContent = 'Error: ' + msg;
+      e.classList.remove('d-none');
+      document.getElementById('loading').classList.add('d-none');
+      document.getElementById('attendance-table').classList.add('d-none');
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
+

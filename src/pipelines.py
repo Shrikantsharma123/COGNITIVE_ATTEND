@@ -105,15 +105,27 @@ class InferencePipeline:
             matches.append(self.recognizer.match_face(embedding))
         return matches
 
-    def run_on_array(self, image: np.ndarray) -> List[Tuple[str, float, dict]]:
+    def run_on_array(self, image: np.ndarray, return_locations: bool = False) -> List[Tuple[str, float, dict]] | Tuple[List[Tuple[str, float, dict]], List[Tuple[int, int, int, int]]]:
         """
         Execute inference on an in-memory RGB frame.
+        
+        Args:
+            image: RGB image array
+            return_locations: If True, also return face bounding box locations
+        
+        Returns:
+            List of matches, or (matches, locations) if return_locations=True
         """
         preprocessed = self.preprocessor.process_frame(image)
         if not preprocessed.is_valid:
-            return []
+            return [] if not return_locations else ([], [])
 
-        embeddings = self.recognizer.encode_image(preprocessed.image)
-        return [self.recognizer.match_face(embedding) for embedding in embeddings]
+        if return_locations:
+            embeddings, locations = self.recognizer.encode_image(preprocessed.image, return_locations=True)
+            matches = [self.recognizer.match_face(embedding) for embedding in embeddings]
+            return matches, locations
+        else:
+            embeddings = self.recognizer.encode_image(preprocessed.image)
+            return [self.recognizer.match_face(embedding) for embedding in embeddings]
 
 

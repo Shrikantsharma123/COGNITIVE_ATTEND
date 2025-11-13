@@ -63,6 +63,18 @@ def parse_args() -> argparse.Namespace:
         default="INFO",
         help="Logging level (DEBUG, INFO, WARNING, ERROR, CRITICAL)",
     )
+    parser.add_argument(
+        "--database",
+        type=Path,
+        default=None,
+        help="Path to comprehensive attendance database CSV (default: data/attendance_database.csv)",
+    )
+    parser.add_argument(
+        "--no-database",
+        action="store_false",
+        dest="use_database",
+        help="Disable enhanced database (use legacy system)",
+    )
     return parser.parse_args()
 
 
@@ -90,23 +102,32 @@ def main() -> None:
         raise ValueError("Roster is empty. Provide known faces or a roster file.")
 
     try:
-        if args.event_log.exists():
-            args.event_log.unlink()
-        if args.summary.exists():
-            args.summary.unlink()
-
+        # Clear files for fresh session (will also be cleared when camera opens)
+        # This ensures files are cleared even if camera fails to open
+        if args.realtime:
+            if args.event_log.exists():
+                args.event_log.unlink()
+                logging.info(f"Cleared events file: {args.event_log}")
+            if args.summary.exists():
+                args.summary.unlink()
+                logging.info(f"Cleared summary file: {args.summary}")
+        
         if args.realtime:
             from .realtime import RealtimeAttendanceSystem
 
+            database_path = args.database or args.summary.parent / "attendance_database.csv"
+            use_db = getattr(args, 'use_database', True)  # Default to True
             system = RealtimeAttendanceSystem(
                 tracker=tracker,
                 session=session,
-            summary_path=args.summary,
+                summary_path=args.summary,
                 camera_index=args.camera_index,
                 frame_skip=args.frame_skip,
                 cooldown_seconds=args.cooldown_seconds,
                 display=args.display,
                 save_evidence=True,
+                use_database=use_db,
+                database_path=database_path,
             )
             system.run()
         else:

@@ -54,27 +54,51 @@ class FaceRecognizer:
         ]
         LOGGER.info("Loaded %d known faces", len(self.known_faces))
 
-    def encode_image(self, image: np.ndarray) -> List[np.ndarray]:
+    def encode_image(self, image: np.ndarray, return_locations: bool = False) -> List[np.ndarray] | Tuple[List[np.ndarray], List[Tuple[int, int, int, int]]]:
         """
         Compute face embeddings for the detected faces in the given RGB image.
+        
+        Args:
+            image: RGB image array
+            return_locations: If True, also return face bounding box locations
+        
+        Returns:
+            List of embeddings, or (embeddings, locations) if return_locations=True
         """
         pil_image = Image.fromarray(image)
+        
+        # Get bounding boxes first if locations are needed
+        boxes = None
+        if return_locations:
+            boxes, _ = self.detector.detect(pil_image)
+        
+        # Get face crops (MTCNN with keep_all=True detects all faces)
         face_crops, probabilities = self.detector(pil_image, return_prob=True)
         if face_crops is None:
-            return []
+            return [] if not return_locations else ([], [])
 
-        valid_faces = [
-            crop.to(self.device)
-            for crop, prob in zip(face_crops, probabilities)
-            if prob and prob > 0.90
-        ]
+        valid_faces = []
+        valid_locations = []
+        
+        for i, (crop, prob) in enumerate(zip(face_crops, probabilities)):
+            if prob and prob > 0.90:
+                valid_faces.append(crop.to(self.device))
+                # Get location from boxes if available
+                if return_locations and boxes is not None and i < len(boxes):
+                    box = boxes[i]
+                    valid_locations.append((int(box[0]), int(box[1]), int(box[2]), int(box[3])))
+        
         if not valid_faces:
-            return []
+            return [] if not return_locations else ([], [])
 
         batch = torch.stack(valid_faces)
         with torch.inference_mode():
             embeddings = self.embedder(batch).cpu().numpy()
-        return [self._normalize(embedding) for embedding in embeddings]
+        normalized_embeddings = [self._normalize(embedding) for embedding in embeddings]
+        
+        if return_locations:
+            return normalized_embeddings, valid_locations
+        return normalized_embeddings
 
     def match_face(self, embedding: np.ndarray) -> Tuple[str, float, Dict[str, str]]:
         """
@@ -109,5 +133,3 @@ class FaceRecognizer:
         if norm == 0:
             return vector
         return vector / norm
-
-

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 
 # Multi-Faceted Image Recognition Attendance System
 
@@ -79,3 +80,7 @@ attendance_system/
 # cogitnitive-attedeance
 multi_face_detection recoginiton attedance system
 
+=======
+# project
+multi face attedence system
+>>>>>>> 8d72bbf906e51ea5b52b2cd332f1eccce60429c8

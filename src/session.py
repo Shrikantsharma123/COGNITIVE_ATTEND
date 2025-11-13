@@ -75,17 +75,19 @@ class AttendanceSession:
             summary_time = datetime.now(tz=timezone.utc).isoformat()
 
         rows = []
-        for person_id in sorted(self.records):
+        date_only = (summary_time.split("T")[0]) if summary_time else ""
+        for idx, person_id in enumerate(sorted(self.records), start=1):
             record = self.records[person_id]
-            if record.status == "present":
-                timestamp = record.last_seen or record.first_seen or summary_time
-            else:
-                timestamp = summary_time
+            check_in = record.first_seen or ""
+            check_out = record.last_seen or ""
             rows.append(
                 {
-                    "Unique ID": record.person_id,
+                    "S.No": idx,
+                    "Person ID": record.person_id,
                     "Status": record.status.capitalize(),
-                    "Timestamp": timestamp or "",
+                    "Date": date_only,
+                    "Check-In Time": check_in,
+                    "Check-Out Time": check_out,
                     "First Seen": record.first_seen or "",
                     "Last Seen": record.last_seen or "",
                     "Confidence": f"{record.confidence:.4f}" if record.confidence is not None else "",
@@ -98,7 +100,17 @@ class AttendanceSession:
             df = pd.DataFrame(rows)
             df.to_excel(output_path, index=False)
         else:
-            fieldnames = ["Unique ID", "Status", "Timestamp", "First Seen", "Last Seen", "Confidence"]
+            fieldnames = [
+                "S.No",
+                "Person ID",
+                "Status",
+                "Date",
+                "Check-In Time",
+                "Check-Out Time",
+                "First Seen",
+                "Last Seen",
+                "Confidence",
+            ]
             with output_path.open("w", newline="", encoding="utf-8") as handle:
                 writer = csv.DictWriter(handle, fieldnames=fieldnames)
                 writer.writeheader()

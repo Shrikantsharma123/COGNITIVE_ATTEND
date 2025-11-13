@@ -5,10 +5,13 @@ Attendance storage backends.
 from __future__ import annotations
 
 import csv
+import logging
 import sqlite3
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Protocol
+
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass
@@ -35,6 +38,12 @@ class CSVAttendanceRepository:
     def __init__(self, csv_path: Path) -> None:
         self.csv_path = csv_path
         self.csv_path.parent.mkdir(parents=True, exist_ok=True)
+
+    def clear(self) -> None:
+        """Clear all events from the CSV file (start fresh session)."""
+        if self.csv_path.exists():
+            self.csv_path.unlink()
+            LOGGER.info(f"Cleared events file: {self.csv_path}")
 
     def save_many(self, events: Iterable[AttendanceEvent]) -> None:
         rows = [asdict(event) for event in events]
