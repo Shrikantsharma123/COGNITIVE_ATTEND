@@ -245,9 +245,9 @@ if __name__ == '__main__':
     print("Attendance Dashboard Server")
     print("=" * 60)
     print(f"Database: {DATABASE_PATH}")
-    print(f"Access dashboard at: http://localhost:5000")
+    print(f"Access dashboard at: http://localhost:5001")
     print("=" * 60)
     
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=5001)
 
 

@@ -1,3 +1,6 @@
 S.No,Person ID,Status,Date,Check-In Time,Check-Out Time,First Seen,Last Seen,Confidence
-1,1MV23AI006,Present,2025-11-13,,,,,
-2,1MV23AI048,Present,2025-11-13,,,,,
+1,1MV23AI001,Absent,2026-02-06,,,,,
+2,1MV23AI006,Absent,2026-02-06,,,,,
+3,1MV23AI034,Absent,2026-02-06,,,,,
+4,1MV23AI047,Present,2026-02-06,,,,,
+5,1MV23AI052,Absent,2026-02-06,,,,,

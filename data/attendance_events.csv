@@ -1,3 +1,2 @@
 person_id,confidence,timestamp,source_path,extra
-1MV23AI006,0.0,2025-11-13T01:09:37.629554+00:00,camera:0,"{'status': 'present', 'event': 'status_change'}"
-1MV23AI048,0.0,2025-11-13T01:09:51.535574+00:00,camera:0,"{'status': 'present', 'event': 'status_change'}"
+1MV23AI047,0.0,2026-02-06T13:46:41.488510+00:00,camera:0,"{'status': 'present', 'event': 'status_change'}"
